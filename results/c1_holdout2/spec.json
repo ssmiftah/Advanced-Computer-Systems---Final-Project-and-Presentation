@@ -1,0 +1,91 @@
+{
+ "name": "c1_holdout2",
+ "description": "E6c (D-029): second held-out set (5 SPEC CPU2006 memory-intensive benchmarks + 3 other CPU2017 SimPoints, chosen by rule), E5 grid; base policies, guard v4 (D-027) around break-even h=0.5 d=0.5 and count, reference. Predictions frozen in D-029 before simulation. sim v0.2.0.",
+ "traces": [
+  "433.milc-127B",
+  "450.soplex-247B",
+  "459.GemsFDTD-1169B",
+  "462.libquantum-1343B",
+  "482.sphinx3-1100B",
+  "619.lbm_s-2676B",
+  "627.cam4_s-573B",
+  "607.cactuBSSN_s-3477B"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "grid": {
+  "remote_latency_ns": [
+   170,
+   250,
+   400
+  ],
+  "mig_fixed_ns": [
+   0,
+   250,
+   500,
+   1000,
+   2000,
+   5000
+  ],
+  "local_ratio": [
+   0.1,
+   0.25,
+   0.5
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true,
+   "backoff": true
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "count",
+    "threshold": 2,
+    "max_moves": 256
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true,
+   "backoff": true
+  }
+ ],
+ "reference": true
+}

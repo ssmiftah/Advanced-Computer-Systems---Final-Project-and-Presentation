@@ -1,0 +1,138 @@
+{
+ "name": "c2_deadzone",
+ "description": "F-020 follow-up: an explicit low-rate dead zone in the break-even rate estimate (rate_offset: soft, r -> max(r-d,0); rate_floor: hard, r -> 0 below r0), with the exact tracker and with a 64K-entry 8-bit HW tracker (which already truncates). Same traces/system as c2_ablation.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:zipf_stable"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {
+  "local_ratio": 0.25
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.25
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 1
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 2
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 1
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 2
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 4
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.25
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 1
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 2
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 0.5,
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 1,
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 2,
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_floor": 4,
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "bw_throttled"
+  },
+  {
+   "kind": "bw_throttled",
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "bw_throttled",
+   "rate_offset": 1
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1
+  }
+ ],
+ "reference": true,
+ "grid": {
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ }
+}

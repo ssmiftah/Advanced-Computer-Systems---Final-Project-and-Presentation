@@ -1,0 +1,74 @@
+{
+ "name": "c1_sensitivity",
+ "description": "C1 one-at-a-time sensitivity around defaults (local_ratio 0.25): CXL latency, CXL bandwidth, fixed migration cost, page size, epoch length, queueing beta, demotion blocking.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:scan"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {
+  "local_ratio": 0.25
+ },
+ "oat": {
+  "remote_latency_ns": [
+   170,
+   400
+  ],
+  "remote_bw_gbps": [
+   10,
+   50
+  ],
+  "mig_fixed_ns": [
+   500,
+   10000,
+   50000
+  ],
+  "page_bytes": [
+   2097152
+  ],
+  "epoch_ns": [
+   100000,
+   10000000
+  ],
+  "beta": [
+   0.25,
+   1.0
+  ],
+  "demote_blocking": [
+   true
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "bw_throttled"
+  }
+ ],
+ "reference": true
+}

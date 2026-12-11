@@ -1,0 +1,5 @@
+policy,phase (syn),scan (syn),geomean SPEC,gap closed SPEC
+static,1.0,1.0,,
+break-even,0.8934975041603341,1.1330160682719532,,
+oracle (reactive),0.8425357284687025,0.9999218991045371,,
+oracle (prefetch),0.8423054357978166,0.8771893572508647,,

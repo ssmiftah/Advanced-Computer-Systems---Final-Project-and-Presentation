@@ -1,0 +1,66 @@
+{
+ "name": "c1_placement",
+ "description": "E7b (D-028): initial placement first_touch / random / coldest (adversarial) on all 16 SPEC traces (training + held-out), local 25/50 %, C_fix 0.5/2 us. Exact tracker, reference, guard v4. sim v0.2.0.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "607.cactuBSSN_s-2421B",
+  "621.wrf_s-575B",
+  "627.cam4_s-490B",
+  "628.pop2_s-17B",
+  "657.xz_s-3167B",
+  "602.gcc_s-2226B",
+  "605.mcf_s-1554B",
+  "620.omnetpp_s-141B"
+ ],
+ "system": {},
+ "grid": {
+  "placement": [
+   "first_touch",
+   "random",
+   "coldest"
+  ],
+  "local_ratio": [
+   0.25,
+   0.5
+  ],
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true,
+   "backoff": true
+  }
+ ],
+ "reference": true
+}

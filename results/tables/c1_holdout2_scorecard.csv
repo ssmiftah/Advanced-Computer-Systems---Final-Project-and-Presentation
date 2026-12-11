@@ -1,0 +1,10 @@
+prediction,value,threshold,held
+P1 eps*Y > N* agreement (online),0.9706021811284969,>= 0.90,True
+P1 Y > N* agreement (online),0.9070649596965387,>= 0.85,True
+P2 spread reactive reference,0.04993349903793909,<= 0.05,True
+P2 spread online break-even,0.3014417742710216,<= 0.15,False
+P5 guard v4 points with geomean > 1.00,0.0,== 0,True
+P5 guard v4 worst run,1.1573094385425595,<= 1.07,False
+P5 guard v4 share of runs > 1.02,0.06944444444444445,<= 0.03,False
+P6 class rule v2 correct cells,18.0,>= 18,True
+P6 always-N baseline cells,11.0,< P6 rule,True

@@ -1,0 +1,53 @@
+{
+ "name": "c1_offline",
+ "description": "How good is the best-known reference (D-014)? Offline placement plan (sim/tiersim/offline.py: Lagrangian relaxation of the linear-latency placement problem + capacity repair), reactive and prefetching variants, replayed in the simulator; compared with the future-knowledge envelope at the c1_main points and 0.5/2 us fixed migration cost. Rows also carry the linear-model lower bound (plan.lb) and duality gap (plan.gap).",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:zipf_stable",
+  "synthetic:phase_shift",
+  "synthetic:scan"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "offline",
+   "reactive": true
+  },
+  {
+   "kind": "offline",
+   "reactive": false
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  }
+ ],
+ "reference": true,
+ "grid": {
+  "local_ratio": [
+   0.1,
+   0.25,
+   0.5
+  ],
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ }
+}

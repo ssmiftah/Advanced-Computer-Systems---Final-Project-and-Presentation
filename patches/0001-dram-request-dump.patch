@@ -1,0 +1,89 @@
+diff --git a/src/dram_controller.cc b/src/dram_controller.cc
+index 1ff8ee65..653f2764 100644
+--- a/src/dram_controller.cc
++++ b/src/dram_controller.cc
+@@ -514,6 +514,62 @@ DRAM_CHANNEL::request_type::request_type(const typename champsim::channel::reque
+   asid[1] = req.asid[1];
+ }
+ 
++
++// ---- cxl-tiering: DRAM request dump (patches/0001-dram-request-dump.patch) ----
++// Enabled only if env CXL_DUMP_PATH is set. Records requests accepted by the
++// memory controller outside warmup as two little-endian uint64:
++//   [time_ps, line_addr | (cpu & 0x1f) << 1 | is_write]
++#include <cstdio>
++#include <cstdlib>
++namespace
++{
++struct cxl_dump_t {
++  std::FILE* f = nullptr;
++  bool tried = false;
++  std::FILE* get()
++  {
++    if (!tried) {
++      tried = true;
++      if (const char* path = std::getenv("CXL_DUMP_PATH"); path != nullptr) {
++        f = std::fopen(path, "wb");
++        if (f != nullptr)
++          std::setvbuf(f, nullptr, _IOFBF, 1 << 22);
++      }
++    }
++    return f;
++  }
++  ~cxl_dump_t()
++  {
++    if (f != nullptr)
++      std::fclose(f);
++  }
++} cxl_dump;
++
++void cxl_dump_record(champsim::chrono::clock::time_point now, const champsim::channel::request_type& pkt, bool is_write)
++{
++  std::FILE* f = cxl_dump.get();
++  if (f == nullptr)
++    return;
++  uint64_t rec[2];
++  rec[0] = static_cast<uint64_t>(now.time_since_epoch().count());
++  uint64_t line = pkt.address.template to<uint64_t>() & ~uint64_t{63};
++  rec[1] = line | (uint64_t{pkt.cpu & 0x1fu} << 1) | (is_write ? 1u : 0u);
++  std::fwrite(rec, sizeof(uint64_t), 2, f);
++}
++// Optional fixed request-path latency for reads (env CXL_EXTRA_LATENCY_PS),
++// used to calibrate the baseline's load-to-use memory latency (~110 ns) without
++// changing DRAM bank timing or bandwidth.
++champsim::chrono::picoseconds cxl_extra_latency()
++{
++  static const champsim::chrono::picoseconds extra{[] {
++    const char* v = std::getenv("CXL_EXTRA_LATENCY_PS");
++    return v != nullptr ? static_cast<std::intmax_t>(std::strtoll(v, nullptr, 10)) : std::intmax_t{0};
++  }()};
++  return extra;
++}
++} // namespace
++// ---- end cxl-tiering ----
++
+ bool MEMORY_CONTROLLER::add_rq(const request_type& packet, champsim::channel* ul)
+ {
+   auto& channel = channels[address_mapping.get_channel(packet.address)];
+@@ -523,9 +579,11 @@ bool MEMORY_CONTROLLER::add_rq(const request_type& packet, champsim::channel* ul
+     *rq_it = DRAM_CHANNEL::request_type{packet};
+     rq_it->value().forward_checked = false;
+     rq_it->value().scheduled = false;
+-    rq_it->value().ready_time = current_time;
++    rq_it->value().ready_time = current_time + cxl_extra_latency();
+     if (packet.response_requested)
+       rq_it->value().to_return = {&ul->returned};
++    if (!warmup)
++      cxl_dump_record(current_time, packet, false);
+ 
+     return true;
+   }
+@@ -544,6 +602,8 @@ bool MEMORY_CONTROLLER::add_wq(const request_type& packet)
+     wq_it->value().forward_checked = false;
+     wq_it->value().scheduled = false;
+     wq_it->value().ready_time = current_time;
++    if (!warmup)
++      cxl_dump_record(current_time, packet, true);
+ 
+     return true;
+   }

@@ -1,0 +1,47 @@
+{
+ "name": "c3_python",
+ "description": "C3 open-loop side: the same traces, capacity (local_ratio 0.25) and policies as scripts/run_closed_loop.sh, replayed in the Python simulator; local_ratio 0 = all remote.",
+ "traces": [
+  "602.gcc_s-734B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "649.fotonik3d_s-1176B"
+ ],
+ "system": {},
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  }
+ ],
+ "grid": {
+  "local_ratio": [
+   0.0,
+   0.25
+  ],
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ }
+}

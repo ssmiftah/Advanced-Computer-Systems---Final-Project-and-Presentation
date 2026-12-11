@@ -1,0 +1,1 @@
+{"policy": "count", "capacity": 19544, "pages": 78176, "epochs": 189, "local_req": 7504277, "remote_req": 9258814, "promotions": 20224, "demotions": 20224, "pingpong": 0, "blocking_ns": 40448000.0, "roi_ns": 188185588.1, "h": 0, "offset": 0, "threshold": 2, "max_moves": 256, "remote_ns": 140, "fixed_ns": 2000, "bw_gbps": 20, "epoch_ns": 1e+06}

@@ -1,0 +1,276 @@
+diff --git a/src/champsim.cc b/src/champsim.cc
+index 385e33c8..1a6e7408 100644
+--- a/src/champsim.cc
++++ b/src/champsim.cc
+@@ -30,7 +30,7 @@
+ #include "phase_info.h"
+ #include "tracereader.h"
+ 
+-constexpr int DEADLOCK_CYCLE{500};
++constexpr int DEADLOCK_CYCLE{20000}; // cxl-tiering: was 500; a remote-tier miss (~250 ns + link queue) idles the whole system longer than that
+ 
+ const auto start_time = std::chrono::steady_clock::now();
+ 
+diff --git a/src/dram_controller.cc b/src/dram_controller.cc
+index 653f2764..f7799331 100644
+--- a/src/dram_controller.cc
++++ b/src/dram_controller.cc
+@@ -23,6 +23,7 @@
+ 
+ #include "deadlock.h"
+ #include "instruction.h"
++#include <queue>
+ #include "util/bits.h" // for lg2, bitmask
+ #include "util/span.h"
+ #include "util/units.h"
+@@ -570,6 +571,229 @@ champsim::chrono::picoseconds cxl_extra_latency()
+ } // namespace
+ // ---- end cxl-tiering ----
+ 
++// ---- cxl-tiering: closed-loop two-tier model (patches/0002-cxl-tier-model.patch) ----
++// Enabled only if env CXL_TIER_POLICY is set (static | breakeven | count). Mirrors sim/tiersim:
++// first-touch placement into CXL_TIER_CAPACITY local pages; reads to remote pages wait for a
++// 20 GB/s FIFO link (64 B per request; page copies reduce its share for the next epoch) and then
++// pay CXL_TIER_REMOTE_NS extra latency; every CXL_TIER_EPOCH_NS the policy (exact EWMA tracker,
++// alpha 0.5) promotes/demotes as tiersim.policies.plan_moves does. Blocking promotion overhead
++// (CXL_TIER_FIXED_NS per promotion) is not simulated; it is reported and added afterwards, as the
++// Python engine adds it. Statistics go to CXL_TIER_STATS (JSON) at exit. Only active after warmup.
++#include <algorithm>
++#include <cmath>
++#include <limits>
++#include <string>
++#include <unordered_map>
++#include <utility>
++#include <vector>
++namespace
++{
++double cxl_env(const char* k, double d)
++{
++  const char* v = std::getenv(k);
++  return v != nullptr ? std::strtod(v, nullptr) : d;
++}
++
++struct cxl_tier_t {
++  struct page_t {
++    double hot = 0;
++    uint32_t cnt = 0;
++    int64_t last_seen = -1;
++    int64_t last_promo = -1000000000;
++    bool local = false;
++    uint32_t rr = 0, promos = 0;  // C3 diagnostic: remote reads, times promoted
++    double conc = 0;              // sum over remote reads of other remote reads in flight
++  };
++  bool on = false, inited = false;
++  std::string policy;
++  double h = 0, horizon = 4, offset = 0, threshold = 2, max_moves = std::numeric_limits<double>::infinity();
++  double remote_ns = 140, fixed_ns = 2000, bw = 20, epoch_ns = 1e6, alpha = 0.5, page_bytes = 4096;
++  uint64_t capacity = 0, n_local = 0;
++  std::unordered_map<uint64_t, page_t> pages;
++  int64_t epoch = 0;
++  double t0 = -1, link_free = 0, mig_rate = 0, t_last = 0;
++  uint64_t local_req = 0, remote_req = 0, prom = 0, dem = 0, pingpong = 0;
++  // C3 diagnostic: requests by tier (0 local, 1 remote) x access type (LOAD RFO PREFETCH WRITE TRANSLATION)
++  uint64_t by_type[2][5] = {};
++  double remote_extra_ns = 0;  // sum of added read latency (link queueing + remote_ns)
++  std::priority_queue<double, std::vector<double>, std::greater<double>> inflight;  // completion times (ns) of remote reads
++  double conc_sum = 0;
++
++  void init()
++  {
++    inited = true;
++    const char* p = std::getenv("CXL_TIER_POLICY");
++    if (p == nullptr)
++      return;
++    on = true;
++    policy = p;
++    capacity = static_cast<uint64_t>(cxl_env("CXL_TIER_CAPACITY", 0));
++    h = cxl_env("CXL_TIER_H", 0);
++    horizon = cxl_env("CXL_TIER_HORIZON", 4);
++    offset = cxl_env("CXL_TIER_OFFSET", 0);
++    threshold = cxl_env("CXL_TIER_THRESHOLD", 2);
++    max_moves = cxl_env("CXL_TIER_MAX_MOVES", std::numeric_limits<double>::infinity());
++    remote_ns = cxl_env("CXL_TIER_REMOTE_NS", 140);
++    fixed_ns = cxl_env("CXL_TIER_FIXED_NS", 2000);
++    bw = cxl_env("CXL_TIER_BW_GBPS", 20);
++    epoch_ns = cxl_env("CXL_TIER_EPOCH_NS", 1e6);
++  }
++
++  double rate(const page_t& p) const { return std::max(p.hot - offset, 0.0); }
++
++  void end_epoch()
++  {
++    for (auto& kv : pages)
++      kv.second.hot = alpha * kv.second.cnt + (1 - alpha) * kv.second.hot;
++    if (policy != "static")
++      decide();
++    for (auto& kv : pages)
++      kv.second.cnt = 0;
++    ++epoch;
++  }
++
++  void decide()
++  {
++    const bool be = policy == "breakeven";
++    const double C = fixed_ns + page_bytes / bw;
++    const double promote_min = be ? (1 + h) * C : threshold - 1e-9;
++    const double margin = be ? (1 + h) * 2 * C : 0.0;
++    std::vector<std::pair<double, uint64_t>> cand, vict;
++    for (auto& [pg, p] : pages) {
++      if (p.local) {
++        double s = be ? rate(p) * horizon * remote_ns : p.cnt + 1e-3 * (p.last_seen + 1) / (epoch + 2.0);
++        vict.emplace_back(s, pg);
++      } else if (p.last_seen == epoch) {
++        double s = be ? rate(p) * horizon * remote_ns : static_cast<double>(p.cnt);
++        if (s > promote_min)
++          cand.emplace_back(s, pg);
++      }
++    }
++    if (cand.empty() || max_moves <= 0)
++      return finish({}, {});
++    std::sort(cand.begin(), cand.end(), [](auto& a, auto& b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
++    const uint64_t free = capacity - n_local;
++    const uint64_t k_free = static_cast<uint64_t>(std::min({static_cast<double>(free), static_cast<double>(cand.size()), max_moves}));
++    std::vector<uint64_t> pr, de;
++    for (uint64_t i = 0; i < k_free; ++i)
++      pr.push_back(cand[i].second);
++    const double left = max_moves - k_free;
++    const uint64_t rest = cand.size() - k_free;
++    const uint64_t budget = std::isinf(left) ? rest : static_cast<uint64_t>(std::floor(left / 2));
++    if (rest && !vict.empty() && budget > 0) {
++      std::sort(vict.begin(), vict.end(), [](auto& a, auto& b) { return a.first < b.first || (a.first == b.first && a.second < b.second); });
++      const uint64_t m = std::min({rest, static_cast<uint64_t>(vict.size()), budget});
++      for (uint64_t j = 0; j < m && cand[k_free + j].first - vict[j].first > margin; ++j) {
++        pr.push_back(cand[k_free + j].second);
++        de.push_back(vict[j].second);
++      }
++    }
++    finish(pr, de);
++  }
++
++  void finish(const std::vector<uint64_t>& pr, const std::vector<uint64_t>& de)
++  {
++    for (auto pg : de) {
++      auto& p = pages[pg];
++      p.local = false;
++      --n_local;
++      if (epoch - p.last_promo <= 4)
++        ++pingpong;
++    }
++    for (auto pg : pr) {
++      auto& p = pages[pg];
++      p.local = true;
++      ++n_local;
++      p.last_promo = epoch;
++      ++p.promos;
++    }
++    prom += pr.size();
++    dem += de.size();
++    mig_rate = (pr.size() + de.size()) * page_bytes / epoch_ns;  // B/ns = GB/s, spread over the next epoch
++  }
++
++  // returns extra read latency (ps) for this request
++  long long access(double now_ns, uint64_t addr, bool is_write, unsigned type)
++  {
++    if (!inited)
++      init();
++    if (!on)
++      return 0;
++    if (t0 < 0)
++      t0 = now_ns;
++    t_last = now_ns;
++    while (now_ns - t0 >= (epoch + 1) * epoch_ns)
++      end_epoch();
++    auto [it, inserted] = pages.try_emplace(addr / static_cast<uint64_t>(page_bytes));
++    auto& p = it->second;
++    if (inserted && n_local < capacity) {
++      p.local = true;
++      ++n_local;
++    }
++    ++p.cnt;
++    p.last_seen = epoch;
++    const unsigned ty = type < 5 ? type : 4;
++    if (p.local) {
++      ++local_req;
++      ++by_type[0][ty];
++      return 0;
++    }
++    ++remote_req;
++    ++by_type[1][ty];
++    const double eff = std::max(bw - mig_rate, 0.05 * bw);
++    link_free = std::max(link_free, now_ns) + 64.0 / eff;
++    if (is_write)
++      return 0;
++    remote_extra_ns += link_free - now_ns + remote_ns;
++    while (!inflight.empty() && inflight.top() <= now_ns)
++      inflight.pop();
++    ++p.rr;
++    p.conc += static_cast<double>(inflight.size());
++    conc_sum += static_cast<double>(inflight.size());
++    inflight.push(link_free + remote_ns + 110.0);  // + base DRAM latency, approximate completion
++    return static_cast<long long>(std::llround((link_free - now_ns + remote_ns) * 1000.0));
++  }
++
++  ~cxl_tier_t()
++  {
++    const char* path = std::getenv("CXL_TIER_STATS");
++    if (!on || path == nullptr)
++      return;
++    if (std::FILE* f = std::fopen(path, "w"); f != nullptr) {
++      std::fprintf(f,
++                   "{\"policy\": \"%s\", \"capacity\": %llu, \"pages\": %zu, \"epochs\": %lld, \"local_req\": %llu, \"remote_req\": %llu, "
++                   "\"promotions\": %llu, \"demotions\": %llu, \"pingpong\": %llu, \"blocking_ns\": %.1f, \"roi_ns\": %.1f, "
++                   "\"h\": %g, \"offset\": %g, \"threshold\": %g, \"max_moves\": %.17g, \"remote_ns\": %g, \"fixed_ns\": %g, \"bw_gbps\": %g, \"epoch_ns\": %g, "
++                   "\"remote_extra_ns\": %.1f, \"remote_conc_sum\": %.1f, \"local_by_type\": [%llu, %llu, %llu, %llu, %llu], \"remote_by_type\": [%llu, %llu, %llu, %llu, %llu]}\n",
++                   policy.c_str(), (unsigned long long)capacity, pages.size(), (long long)epoch + 1, (unsigned long long)local_req,
++                   (unsigned long long)remote_req, (unsigned long long)prom, (unsigned long long)dem, (unsigned long long)pingpong,
++                   prom * fixed_ns, t_last - t0, h, offset, threshold, std::isinf(max_moves) ? 1e18 : max_moves, remote_ns, fixed_ns, bw, epoch_ns,
++                   remote_extra_ns, conc_sum, (unsigned long long)by_type[0][0], (unsigned long long)by_type[0][1], (unsigned long long)by_type[0][2],
++                   (unsigned long long)by_type[0][3], (unsigned long long)by_type[0][4], (unsigned long long)by_type[1][0],
++                   (unsigned long long)by_type[1][1], (unsigned long long)by_type[1][2], (unsigned long long)by_type[1][3],
++                   (unsigned long long)by_type[1][4]);
++      std::fclose(f);
++    }
++    // optional per-page dump: page remote_reads conc_sum promotions local_at_end
++    if (const char* pp = std::getenv("CXL_TIER_PAGES"); pp != nullptr) {
++      if (std::FILE* g = std::fopen(pp, "w"); g != nullptr) {
++        std::fprintf(g, "page,remote_reads,conc_sum,promotions,local_end\n");
++        for (auto& [pg, q] : pages)
++          std::fprintf(g, "%llu,%u,%.0f,%u,%d\n", (unsigned long long)pg, q.rr, q.conc, q.promos, q.local ? 1 : 0);
++        std::fclose(g);
++      }
++    }
++  }
++} cxl_tier;
++
++champsim::chrono::picoseconds cxl_tier_access(champsim::chrono::clock::time_point now, const champsim::channel::request_type& pkt, bool is_write)
++{
++  const double now_ns = static_cast<double>(now.time_since_epoch().count()) / 1000.0;
++  return champsim::chrono::picoseconds{cxl_tier.access(now_ns, pkt.address.template to<uint64_t>(), is_write, static_cast<unsigned>(pkt.type))};
++}
++} // namespace
++// ---- end cxl-tiering tier model ----
++
+ bool MEMORY_CONTROLLER::add_rq(const request_type& packet, champsim::channel* ul)
+ {
+   auto& channel = channels[address_mapping.get_channel(packet.address)];
+@@ -580,6 +804,8 @@ bool MEMORY_CONTROLLER::add_rq(const request_type& packet, champsim::channel* ul
+     rq_it->value().forward_checked = false;
+     rq_it->value().scheduled = false;
+     rq_it->value().ready_time = current_time + cxl_extra_latency();
++    if (!warmup)
++      rq_it->value().ready_time += cxl_tier_access(current_time, packet, false);
+     if (packet.response_requested)
+       rq_it->value().to_return = {&ul->returned};
+     if (!warmup)
+@@ -602,8 +828,10 @@ bool MEMORY_CONTROLLER::add_wq(const request_type& packet)
+     wq_it->value().forward_checked = false;
+     wq_it->value().scheduled = false;
+     wq_it->value().ready_time = current_time;
+-    if (!warmup)
++    if (!warmup) {
+       cxl_dump_record(current_time, packet, true);
++      cxl_tier_access(current_time, packet, true);
++    }
+ 
+     return true;
+   }

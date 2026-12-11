@@ -1,0 +1,91 @@
+{
+ "name": "c1_holdout_v2_prelim",
+ "description": "D-027 post-hoc: fixed guards on the 7 held-out traces available (not an out-of-sample test: the fix was motivated by c1_holdout_prelim).",
+ "traces": [
+  "607.cactuBSSN_s-2421B",
+  "621.wrf_s-575B",
+  "627.cam4_s-490B",
+  "628.pop2_s-17B",
+  "657.xz_s-3167B",
+  "605.mcf_s-1554B",
+  "620.omnetpp_s-141B"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "grid": {
+  "remote_latency_ns": [
+   170,
+   250,
+   400
+  ],
+  "mig_fixed_ns": [
+   0,
+   250,
+   500,
+   1000,
+   2000,
+   5000
+  ],
+  "local_ratio": [
+   0.1,
+   0.25,
+   0.5
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true,
+   "dedupe": true
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 16,
+   "decay": 0.95,
+   "exposure": true,
+   "dedupe": true
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "count",
+    "threshold": 2,
+    "max_moves": 256
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true,
+   "dedupe": true
+  }
+ ],
+ "reference": false
+}

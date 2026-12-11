@@ -1,0 +1,50 @@
+{
+ "name": "smoke",
+ "description": "Fast end-to-end check of the sweep pipeline (synthetic traces only, ~1 min).",
+ "traces": [
+  "synthetic:phase_shift",
+  "synthetic:scan"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "n": 400000,
+   "n_pages": 10000,
+   "phases": 4
+  },
+  "scan": {
+   "n": 400000,
+   "n_pages": 10000
+  }
+ },
+ "system": {},
+ "grid": {
+  "local_ratio": [
+   0.25
+  ]
+ },
+ "oat": {
+  "mig_fixed_ns": [
+   10000
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  },
+  {
+   "kind": "hw",
+   "entries": 512,
+   "ways": 8,
+   "counter_bits": 4
+  }
+ ],
+ "reference": true
+}

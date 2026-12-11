@@ -1,0 +1,66 @@
+{
+ "name": "c1_bw_space",
+ "description": "E5 (D-024): CXL link bandwidth 10/20/40 GB/s x fixed cost 0/0.5/2 us x local 10/25 %, remote latency 250 ns. Bandwidth enters C_mig (copy time) and contention. sim v0.2.0.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:zipf_stable",
+  "synthetic:phase_shift",
+  "synthetic:scan"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "grid": {
+  "remote_bw_gbps": [
+   10,
+   20,
+   40
+  ],
+  "mig_fixed_ns": [
+   0,
+   500,
+   2000
+  ],
+  "local_ratio": [
+   0.1,
+   0.25
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  }
+ ],
+ "reference": true
+}

@@ -1,0 +1,75 @@
+{
+ "name": "c2_tracker",
+ "description": "C2: hardware tracker budget (entries x counter bits x aging period) vs policy quality, against exact counting and the future-knowledge reference (D-014), at the default 2 us and a migration-friendly 0.5 us fixed migration cost (I-017). Checks the counter-saturation bound (F-008).",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:zipf_stable"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {
+  "local_ratio": 0.25
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  }
+ ],
+ "tracker_grid": {
+  "entries": [
+   256,
+   1024,
+   4096,
+   16384
+  ],
+  "ways": [
+   8
+  ],
+  "counter_bits": [
+   2,
+   3,
+   4,
+   6,
+   8
+  ],
+  "aging_epochs": [
+   1,
+   4
+  ]
+ },
+ "reference": true,
+ "grid": {
+  "mig_fixed_ns": [
+   2000,
+   500
+  ]
+ }
+}

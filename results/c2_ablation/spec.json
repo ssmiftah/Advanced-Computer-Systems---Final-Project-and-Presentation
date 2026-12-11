@@ -1,0 +1,214 @@
+{
+ "name": "c2_ablation",
+ "description": "I-018: why does a saturating HW tracker beat exact counting (F-019)? Decomposes the HW tracker into (1) estimator/aging form (unbounded per-page counter, A=1/4), (2) saturation (capped per-page counter; exact EWMA with a per-epoch count cap 2^b-1), (3) finite table (HW tracker at 16K/64K/128K entries). Break-even policies only, same traces/system as c2_tracker. Also (4) truncation: unbounded counter with float halving (truncate=false).",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:zipf_stable"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {
+  "local_ratio": 0.25
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  },
+  {
+   "kind": "exact",
+   "count_cap": 3
+  },
+  {
+   "kind": "exact",
+   "count_cap": 7
+  },
+  {
+   "kind": "exact",
+   "count_cap": 15
+  },
+  {
+   "kind": "exact",
+   "count_cap": 63
+  },
+  {
+   "kind": "exact",
+   "count_cap": 255
+  },
+  {
+   "kind": "counter",
+   "counter_bits": null,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "counter",
+   "counter_bits": null,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 3,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 3,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 4,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 4,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 6,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 6,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 8,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "counter",
+   "counter_bits": 8,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "hw",
+   "entries": 16384,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 16384,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "hw",
+   "entries": 16384,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 16384,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "hw",
+   "entries": 131072,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 131072,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "hw",
+   "entries": 131072,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 131072,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 4
+  },
+  {
+   "kind": "counter",
+   "counter_bits": null,
+   "aging_epochs": 1,
+   "truncate": false
+  },
+  {
+   "kind": "counter",
+   "counter_bits": null,
+   "aging_epochs": 4,
+   "truncate": false
+  }
+ ],
+ "reference": true,
+ "grid": {
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ }
+}

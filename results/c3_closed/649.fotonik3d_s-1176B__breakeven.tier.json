@@ -1,0 +1,1 @@
+{"policy": "breakeven", "capacity": 7019, "pages": 28075, "epochs": 428, "local_req": 2199790, "remote_req": 1331071, "promotions": 20923, "demotions": 20923, "pingpong": 0, "blocking_ns": 41846000.0, "roi_ns": 427397286.9, "h": 0, "offset": 0, "threshold": 2, "max_moves": inf, "remote_ns": 140, "fixed_ns": 2000, "bw_gbps": 20, "epoch_ns": 1e+06}

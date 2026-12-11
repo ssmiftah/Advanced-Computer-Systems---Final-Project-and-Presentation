@@ -1,0 +1,94 @@
+{
+ "name": "c2_readsonly",
+ "description": "D-022: does a tracker that counts only reads (ignores LLC writebacks) avoid promoting write-dominated pages (fotonik3d, lbm; F-024/F-025 regime 3)? Exact and HW trackers, each with all requests vs reads only; same traces/system as c2_deadzone.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:zipf_stable"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {
+  "local_ratio": 0.25
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "bw_throttled"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  },
+  {
+   "kind": "exact",
+   "reads_only": true
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1,
+   "reads_only": true
+  },
+  {
+   "kind": "hw",
+   "entries": 16384,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 1
+  },
+  {
+   "kind": "hw",
+   "entries": 16384,
+   "ways": 8,
+   "counter_bits": 6,
+   "aging_epochs": 1,
+   "reads_only": true
+  }
+ ],
+ "grid": {
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ },
+ "reference": true
+}

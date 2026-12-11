@@ -1,0 +1,15 @@
+policy,envelope_member,points_won
+oracle (prefetch),FK-P H=16,70
+oracle (prefetch),FK-P H=16 bw,51
+oracle (prefetch),FK-P H=4,119
+oracle (prefetch),FK-P H=4 bw,85
+oracle (prefetch),FK-R H=16,11
+oracle (prefetch),FK-R H=64,24
+oracle (prefetch),FK-R H=64 bw,25
+oracle (prefetch),static,47
+oracle (reactive),FK-R H=16,128
+oracle (reactive),FK-R H=16 bw,26
+oracle (reactive),FK-R H=4,3
+oracle (reactive),FK-R H=64,106
+oracle (reactive),FK-R H=64 bw,113
+oracle (reactive),static,56

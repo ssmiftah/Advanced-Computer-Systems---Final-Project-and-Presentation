@@ -1,0 +1,69 @@
+{
+ "name": "c1_hysteresis",
+ "description": "C1 hysteresis isolated: break-even with h in {0..2} and prediction horizon, at two capacity ratios.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:scan"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "grid": {
+  "local_ratio": [
+   0.1,
+   0.25
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.0
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.25
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 1.0
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 2.0
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.0,
+   "horizon": 1
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.0,
+   "horizon": 16
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "horizon": 16
+  }
+ ],
+ "reference": true
+}

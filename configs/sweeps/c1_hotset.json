@@ -1,0 +1,63 @@
+{
+ "name": "c1_hotset",
+ "description": "E7a (D-028): GUPS/HeMem-style hot set (90 % of requests) of 10/25/50 % of the footprint (fits / equals / exceeds local 25 %), 0/1/8 shifts, ~100 vs ~1000 epochs (amortization). Init pass in address order, so first touch is unrelated to hotness. Exact tracker, D-014 reference, guard v4 (D-027). sim v0.2.0.",
+ "traces": [
+  "synthetic:hotset_shift:hot_frac=0.1,shifts=0,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.1,shifts=0,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.1,shifts=1,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.1,shifts=1,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.1,shifts=8,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.1,shifts=8,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.25,shifts=0,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.25,shifts=0,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.25,shifts=1,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.25,shifts=1,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.25,shifts=8,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.25,shifts=8,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.5,shifts=0,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.5,shifts=0,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.5,shifts=1,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.5,shifts=1,epochs=1000",
+  "synthetic:hotset_shift:hot_frac=0.5,shifts=8,epochs=100",
+  "synthetic:hotset_shift:hot_frac=0.5,shifts=8,epochs=1000"
+ ],
+ "system": {
+  "local_ratio": 0.25
+ },
+ "grid": {
+  "mig_fixed_ns": [
+   0,
+   500,
+   2000,
+   10000
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true,
+   "backoff": true
+  }
+ ],
+ "reference": true
+}

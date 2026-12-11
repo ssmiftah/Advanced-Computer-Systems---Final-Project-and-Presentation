@@ -1,0 +1,11 @@
+# Large inputs: fetched by scripts/fetch_traces.sh
+traces/*.xz
+# ChampSim is cloned + patched by scripts/setup_champsim.sh (pinned commit, see README)
+external/
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Intermediate miss traces (regenerable; large)
+results/misstraces/

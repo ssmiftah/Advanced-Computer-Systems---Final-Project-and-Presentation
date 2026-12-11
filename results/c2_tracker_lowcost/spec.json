@@ -1,0 +1,82 @@
+{
+ "name": "c2_tracker_lowcost",
+ "description": "E3: C2 tracker budget where migration is cheapest (fixed cost 0 and 0.1 us; E2 showed this is where reactive policies come closest to paying), local 10 % and 25 %; adds break-even with dead zone d=0.5 and 64K-entry tables. sim v0.2.0.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:zipf_stable"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  }
+ ],
+ "tracker_grid": {
+  "entries": [
+   256,
+   1024,
+   4096,
+   16384,
+   65536
+  ],
+  "ways": [
+   8
+  ],
+  "counter_bits": [
+   2,
+   3,
+   4,
+   6,
+   8
+  ],
+  "aging_epochs": [
+   1,
+   4
+  ]
+ },
+ "reference": true,
+ "grid": {
+  "local_ratio": [
+   0.1,
+   0.25
+  ],
+  "mig_fixed_ns": [
+   0,
+   100
+  ]
+ }
+}

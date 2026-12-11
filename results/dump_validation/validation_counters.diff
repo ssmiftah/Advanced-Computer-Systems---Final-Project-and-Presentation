@@ -1,0 +1,82 @@
+--- src/dram_controller.cc	2026-12-08 04:00:26.975870081 -0500
++++ src/dram_controller.cc (validation counters)	2026-12-09 00:54:42.800145963 -0500
+@@ -27,6 +27,19 @@
+ #include "util/bits.h" // for lg2, bitmask
+ #include "util/span.h"
+ #include "util/units.h"
++// ---- VALIDATION ONLY (scratch build, not part of the project patches) ----
++#include <cstdio>
++namespace {
++struct cxl_val_t {
++  unsigned long long acc_r = 0, acc_w = 0, fwd_r = 0, merge_r = 0, merge_w = 0, serv_r = 0, serv_w = 0;
++  ~cxl_val_t() {
++    std::fprintf(stderr, "CXLVAL accepted_r=%llu accepted_w=%llu forwarded_r=%llu merged_r=%llu merged_w=%llu serviced_r=%llu serviced_w=%llu\n",
++                 acc_r, acc_w, fwd_r, merge_r, merge_w, serv_r, serv_w);
++  }
++} cxl_val;
++}
++// ---- end VALIDATION ONLY ----
++
+ 
+ MEMORY_CONTROLLER::MEMORY_CONTROLLER(champsim::chrono::picoseconds dbus_period, champsim::chrono::picoseconds mc_period, std::size_t t_rp, std::size_t t_rcd,
+                                      std::size_t t_cas, std::size_t t_ras, champsim::chrono::microseconds refresh_period, std::vector<channel_type*>&& ul,
+@@ -271,6 +284,7 @@
+       // set when bankgroup dbus will be next ready
+       bankgroup_readytime[op_bankgroup] = current_time + DRAM_DBUS_RETURN_TIME + DRAM_DBUS_BANKGROUP_STALL;
+ 
++      if (!warmup) { if (write_mode) ++cxl_val.serv_w; else ++cxl_val.serv_r; }
+       if (iter_next_process->row_buffer_hit) {
+         if (write_mode) {
+           ++sim_stats.WQ_ROW_BUFFER_HIT;
+@@ -436,6 +450,7 @@
+       }
+ 
+       if (found != std::end(WQ)) {
++        if (!warmup) ++cxl_val.merge_w;
+         wq_it->reset();
+       } else {
+         wq_it->value().forward_checked = true;
+@@ -459,6 +474,7 @@
+           ret->push_back(response);
+         }
+ 
++        if (!warmup) ++cxl_val.fwd_r;
+         rq_it->reset();
+ 
+       }
+@@ -472,6 +488,7 @@
+         std::set_union(std::begin(ret_copy), std::end(ret_copy), std::begin(rq_it->value().to_return), std::end(rq_it->value().to_return),
+                        std::back_inserter(found->value().to_return));
+ 
++        if (!warmup) ++cxl_val.merge_r;
+         rq_it->reset();
+ 
+       }
+@@ -485,6 +502,7 @@
+         std::set_union(std::begin(ret_copy), std::end(ret_copy), std::begin(rq_it->value().to_return), std::end(rq_it->value().to_return),
+                        std::back_inserter(found->value().to_return));
+ 
++        if (!warmup) ++cxl_val.merge_r;
+         rq_it->reset();
+       } else {
+         rq_it->value().forward_checked = true;
+@@ -808,8 +826,10 @@
+       rq_it->value().ready_time += cxl_tier_access(current_time, packet, false);
+     if (packet.response_requested)
+       rq_it->value().to_return = {&ul->returned};
+-    if (!warmup)
++    if (!warmup) {
+       cxl_dump_record(current_time, packet, false);
++      ++cxl_val.acc_r;
++    }
+ 
+     return true;
+   }
+@@ -829,6 +849,7 @@
+     wq_it->value().scheduled = false;
+     wq_it->value().ready_time = current_time;
+     if (!warmup) {
++      ++cxl_val.acc_w;
+       cxl_dump_record(current_time, packet, true);
+       cxl_tier_access(current_time, packet, true);
+     }

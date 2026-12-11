@@ -1,0 +1,153 @@
+{
+ "name": "c2_sampling",
+ "description": "Idealized-signal limitation (I-009): host-side PEBS-like sampling. Exact tracker that counts only every k-th memory request (scaled by k), k = 4..4096, 3 sampling phases each; vs the exact signal and a device-side 64K-entry HW tracker that sees every access.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B",
+  "synthetic:phase_shift",
+  "synthetic:zipf_stable"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {
+  "local_ratio": 0.25
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "bw_throttled"
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  },
+  {
+   "kind": "exact",
+   "sample_period": 4,
+   "seed": 0
+  },
+  {
+   "kind": "exact",
+   "sample_period": 4,
+   "seed": 1
+  },
+  {
+   "kind": "exact",
+   "sample_period": 4,
+   "seed": 2
+  },
+  {
+   "kind": "exact",
+   "sample_period": 16,
+   "seed": 0
+  },
+  {
+   "kind": "exact",
+   "sample_period": 16,
+   "seed": 1
+  },
+  {
+   "kind": "exact",
+   "sample_period": 16,
+   "seed": 2
+  },
+  {
+   "kind": "exact",
+   "sample_period": 64,
+   "seed": 0
+  },
+  {
+   "kind": "exact",
+   "sample_period": 64,
+   "seed": 1
+  },
+  {
+   "kind": "exact",
+   "sample_period": 64,
+   "seed": 2
+  },
+  {
+   "kind": "exact",
+   "sample_period": 256,
+   "seed": 0
+  },
+  {
+   "kind": "exact",
+   "sample_period": 256,
+   "seed": 1
+  },
+  {
+   "kind": "exact",
+   "sample_period": 256,
+   "seed": 2
+  },
+  {
+   "kind": "exact",
+   "sample_period": 1024,
+   "seed": 0
+  },
+  {
+   "kind": "exact",
+   "sample_period": 1024,
+   "seed": 1
+  },
+  {
+   "kind": "exact",
+   "sample_period": 1024,
+   "seed": 2
+  },
+  {
+   "kind": "exact",
+   "sample_period": 4096,
+   "seed": 0
+  },
+  {
+   "kind": "exact",
+   "sample_period": 4096,
+   "seed": 1
+  },
+  {
+   "kind": "exact",
+   "sample_period": 4096,
+   "seed": 2
+  },
+  {
+   "kind": "hw",
+   "entries": 65536,
+   "ways": 8,
+   "counter_bits": 8,
+   "aging_epochs": 1
+  }
+ ],
+ "reference": true,
+ "grid": {
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ }
+}

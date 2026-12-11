@@ -1,0 +1,49 @@
+{
+ "name": "c3_python_ws",
+ "description": "C3 sensitivity: as c3_python, but writebacks stall the core (sim v0.1.0 behaviour, D-021).",
+ "traces": [
+  "602.gcc_s-734B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "649.fotonik3d_s-1176B"
+ ],
+ "system": {
+  "writes_stall": true
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "breakeven"
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "rate_offset": 0.5
+  }
+ ],
+ "trackers": [
+  {
+   "kind": "exact"
+  }
+ ],
+ "grid": {
+  "local_ratio": [
+   0.0,
+   0.25
+  ],
+  "mig_fixed_ns": [
+   500,
+   2000
+  ]
+ }
+}

@@ -1,0 +1,89 @@
+{
+ "name": "c1_guard",
+ "description": "E6b (D-026): yield guards on the training traces over the E5 grid (static, base policies, three guards; no reference). sim v0.2.0.",
+ "traces": [
+  "602.gcc_s-734B",
+  "603.bwaves_s-3699B",
+  "605.mcf_s-665B",
+  "619.lbm_s-4268B",
+  "620.omnetpp_s-874B",
+  "623.xalancbmk_s-700B",
+  "649.fotonik3d_s-1176B",
+  "654.roms_s-842B"
+ ],
+ "synthetic_args": {
+  "phase_shift": {
+   "phases": 4
+  }
+ },
+ "system": {},
+ "grid": {
+  "remote_latency_ns": [
+   170,
+   250,
+   400
+  ],
+  "mig_fixed_ns": [
+   0,
+   250,
+   500,
+   1000,
+   2000,
+   5000
+  ],
+  "local_ratio": [
+   0.1,
+   0.25,
+   0.5
+  ]
+ },
+ "policies": [
+  {
+   "kind": "static"
+  },
+  {
+   "kind": "count",
+   "threshold": 2,
+   "max_moves": 256
+  },
+  {
+   "kind": "breakeven",
+   "hysteresis": 0.5,
+   "rate_offset": 0.5
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "breakeven",
+    "hysteresis": 0.5,
+    "rate_offset": 0.5
+   },
+   "window": 16,
+   "decay": 0.95,
+   "exposure": true
+  },
+  {
+   "kind": "yield_guard",
+   "base": {
+    "kind": "count",
+    "threshold": 2,
+    "max_moves": 256
+   },
+   "window": 8,
+   "decay": 0.9,
+   "exposure": true
+  }
+ ],
+ "reference": false
+}

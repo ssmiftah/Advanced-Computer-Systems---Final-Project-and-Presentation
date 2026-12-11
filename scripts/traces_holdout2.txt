@@ -1,0 +1,8 @@
+433.milc-127B.champsimtrace.xz
+450.soplex-247B.champsimtrace.xz
+459.GemsFDTD-1169B.champsimtrace.xz
+462.libquantum-1343B.champsimtrace.xz
+482.sphinx3-1100B.champsimtrace.xz
+619.lbm_s-2676B.champsimtrace.xz
+627.cam4_s-573B.champsimtrace.xz
+607.cactuBSSN_s-3477B.champsimtrace.xz

@@ -1,0 +1,1 @@
+{"policy": "static", "capacity": 0, "pages": 9339, "epochs": 497, "local_req": 0, "remote_req": 1917340, "promotions": 0, "demotions": 0, "pingpong": 0, "blocking_ns": 0.0, "roi_ns": 496960555.6, "h": 0, "offset": 0, "threshold": 2, "max_moves": inf, "remote_ns": 140, "fixed_ns": 2000, "bw_gbps": 20, "epoch_ns": 1e+06}
